@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>株式会社コネクトコミュニケーション</title>
+    <meta name="description" content="攻めの財務戦略と、勝てる組織づくり。株式会社コネクトコミュニケーションは、企業の成長速度を最大化させます。">
+    
+    <!-- デザインの道具箱 (Tailwind CSS) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React本体 -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* カスタム設定 */
+        body { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "HGSMinchoE", "MS PMincho", "MS Mincho", serif; }
+        .font-sans { font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif; }
+        .font-serif { font-family: "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "HGSMinchoE", "MS PMincho", "MS Mincho", serif; }
+        
+        /* カーソルエフェクト */
+        .cursor-dot {
+            pointer-events: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 40px;
+            height: 40px;
+            border: 1px solid #D9C7B2;
+            border-radius: 50%;
+            z-index: 9999;
+            opacity: 0.6;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s ease-out;
+            mix-blend-mode: difference;
+        }
+        @media (max-width: 768px) { .cursor-dot { display: none; } }
+
+        /* アニメーション定義 */
+        @keyframes fade-in-up {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up { animation: fade-in-up 1s ease-out forwards; }
+        
+        .delay-200 { animation-delay: 0.2s; }
+        .delay-400 { animation-delay: 0.4s; }
+        .delay-500 { animation-delay: 0.6s; }
+        
+        @keyframes bounce-slow {
+            0%, 100% { transform: translate(-50%, 0); }
+            50% { transform: translate(-50%, 10px); }
+        }
+        .animate-bounce-slow { animation: bounce-slow 2s infinite ease-in-out; }
+
+        /* スクロール時のアニメーション用クラス */
+        .opacity-0 { opacity: 0; }
+        .translate-y-8 { transform: translateY(2rem); }
+        .opacity-100 { opacity: 1; }
+        .translate-y-0 { transform: translateY(0); }
+        .transition-all { transition-property: all; }
+        .duration-1000 { transition-duration: 1000ms; }
+    </style>
+</head>
+<body class="bg-white text-[#4A4A4A] selection:bg-[#D9C7B2] selection:text-white antialiased">
+    
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- アイコンコンポーネント (依存関係なしのSVG) ---
+        const Icon = ({ path, className, size = 24, strokeWidth = 2 }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className={className}>
+                {path}
+            </svg>
+        );
+
+        const Icons = {
+            Menu: (p) => <Icon {...p} path={<><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></>} />,
+            X: (p) => <Icon {...p} path={<><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>} />,
+            ArrowRight: (p) => <Icon {...p} path={<><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>} />,
+            ExternalLink: (p) => <Icon {...p} path={<><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></>} />,
+            Mail: (p) => <Icon {...p} path={<><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></>} />,
+            MapPin: (p) => <Icon {...p} path={<><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></>} />,
+            Building: (p) => <Icon {...p} path={<><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M8 10h.01"/><path d="M16 10h.01"/><path d="M8 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M16 18h.01"/></>} />,
+            Users: (p) => <Icon {...p} path={<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>} />,
+            Calendar: (p) => <Icon {...p} path={<><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></>} />,
+            Briefcase: (p) => <Icon {...p} path={<><rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></>} />,
+            Award: (p) => <Icon {...p} path={<><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></>} />,
+            Megaphone: (p) => <Icon {...p} path={<><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></>} />,
+            ChevronDown: (p) => <Icon {...p} path={<><path d="m6 9 6 6 6-6"/></>} />,
+        };
+
+        // --- データ定義 ---
+        const siteData = {
+            theme: { accentColor: "#D9C7B2", darkColor: "#706F6F" },
+            hero: {
+                mainCopy: "経営者の「ビジョン」と\n「リソース」をつなぐ架け橋に。",
+                subCopy: "攻めの財務戦略と、勝てる組織づくり。\n株式会社コネクトコミュニケーションは、企業の成長速度を最大化させます。",
+            },
+            about: {
+                title: "PHILOSOPHY",
+                body: "優れた技術や熱い想いがあるのに、資金繰りや人材不足でその火が消えてしまう。\n中小・ベンチャー企業で起こるその現実は、社会にとって大きな損失です。\n\n私たちは、企業の柱となる「資金」と、「人材」の両面から経営をバックアップします。\n複雑な税務制度や採用難という迷路の中で、確かな出口へと導く羅針盤となること。\n\n経営者が経営者らしく、未来を語るために。\n「ヒト」と「カネ」のプロフェッショナルとして伴走します。",
+            },
+            services: [
+                {
+                    title: "節税DXソリューション\n「Taxforce」",
+                    description: "役員報酬を出張日当へ適法に置き換え、手取りと会社利益の両方を最大化する節税DXソリューション。面倒な事務作業を無くし、安全かつ確実な資産形成を支援します。",
+                    link: "https://taxforce.app/lp",
+                    icon: Icons.Building
+                },
+                {
+                    title: "セールスプロモーション事業",
+                    description: "通信・モバイル業界に特化した豊富な知識と高い販売スキルを持つ人材を厳選し、提供。現場経験豊富な社員が企画・運営管理まで担当し、人材配置による課題解決を実現します。",
+                    link: "",
+                    icon: Icons.Megaphone
+                },
+                {
+                    title: "アフィリエイト事業",
+                    description: "Webマーケティングの知見を活かし、成果報酬型広告を通じてクライアントの売上拡大に貢献します。最新のトレンドを取り入れた広告運用を行います。",
+                    link: "",
+                    icon: Icons.Briefcase
+                }
+            ],
+            company: {
+                name: "株式会社コネクトコミュニケーション",
+                ceo: "桒原 大",
+                capital: "¥1,000,000",
+                address: "〒141-0001 東京都品川区北品川5丁目9-31",
+                establishment: "2022年3月",
+                employees: "35名(業務委託含む)",
+                business: "節税DXソリューション「Taxforce」 / セールスプロモーション事業 / アフィリエイト事業",
+                advisor: "渡邉 優（登録番号51518）"
+            },
+            contact: {
+                email: "info@connect-communication.com"
+            }
+        };
+
+        // --- コンポーネント ---
+
+        const CustomCursor = () => {
+            const cursorRef = useRef(null);
+            useEffect(() => {
+                const cursor = cursorRef.current;
+                if (!cursor) return;
+                let mouseX = -100, mouseY = -100;
+                let currentX = -100, currentY = -100;
+                
+                const onMouseMove = (e) => { mouseX = e.clientX; mouseY = e.clientY; };
+                window.addEventListener('mousemove', onMouseMove);
+                
+                const animate = () => {
+                    const ease = 0.1;
+                    currentX += (mouseX - currentX) * ease;
+                    currentY += (mouseY - currentY) * ease;
+                    cursor.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) translate(-50%, -50%)`;
+                    requestAnimationFrame(animate);
+                };
+                const id = requestAnimationFrame(animate);
+                return () => { window.removeEventListener('mousemove', onMouseMove); cancelAnimationFrame(id); };
+            }, []);
+            return <div ref={cursorRef} className="cursor-dot"></div>;
+        };
+
+        const Button = ({ children, href, primary = false }) => {
+            const baseClass = "inline-flex items-center justify-center px-8 py-4 text-sm tracking-widest font-medium transition-all duration-500 relative overflow-hidden group cursor-pointer";
+            const colorClass = primary 
+                ? "bg-[#706F6F] text-white hover:bg-[#5a5959]" 
+                : "bg-transparent text-[#706F6F] border border-[#706F6F] hover:bg-[#706F6F] hover:text-white";
+            
+            const content = <span className="relative z-10 flex items-center">{children}</span>;
+            
+            if (href) return <a href={href} className={`${baseClass} ${colorClass}`}>{content}</a>;
+            return <button className={`${baseClass} ${colorClass}`}>{content}</button>;
+        };
+
+        const SectionTitle = ({ children, enTitle, align = "center" }) => (
+            <div className={`mb-16 ${align === "left" ? "text-left" : "text-center"} animate-on-scroll opacity-0 translate-y-8 transition-all duration-1000`}>
+                <h2 className="text-4xl md:text-5xl font-serif text-[#706F6F] mb-4 tracking-wider">{enTitle}</h2>
+                <div className={`h-[1px] w-12 bg-[#D9C7B2] mb-4 ${align === "center" ? "mx-auto" : ""}`}></div>
+                <span className="block text-sm font-medium tracking-widest text-gray-400">{children}</span>
+            </div>
+        );
+
+        const Navbar = ({ onOpenPrivacy }) => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [scrolled, setScrolled] = useState(false);
+            
+            useEffect(() => {
+                const handleScroll = () => setScrolled(window.scrollY > 50);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            const navLinks = [
+                { name: 'Philosophy', href: '#about' },
+                { name: 'Service', href: '#service' },
+                { name: 'Company', href: '#company' },
+                { name: 'Contact', href: '#contact' },
+            ];
+
+            return (
+                <nav className={`fixed w-full z-50 transition-all duration-700 ${scrolled ? 'bg-white/95 backdrop-blur-sm shadow-sm py-4' : 'bg-transparent py-8'}`}>
+                    <div className="max-w-7xl mx-auto px-6 lg:px-12">
+                        <div className="flex justify-between items-center">
+                            <a href="#" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="flex-shrink-0 flex items-center cursor-pointer group">
+                                <span className="font-serif text-xl tracking-widest text-[#706F6F] group-hover:opacity-70 transition-opacity duration-300">Connect Communication</span>
+                            </a>
+                            <div className="hidden md:flex items-center space-x-12">
+                                {navLinks.map((link) => (
+                                    <a key={link.name} href={link.href} className="text-[#706F6F] hover:text-[#D9C7B2] text-xs uppercase tracking-[0.2em] transition-colors duration-300 relative group">
+                                        {link.name}
+                                        <span className="absolute -bottom-2 left-0 w-0 h-[1px] bg-[#D9C7B2] transition-all duration-300 group-hover:w-full"></span>
+                                    </a>
+                                ))}
+                                <a href="#contact" className="bg-[#706F6F] text-white px-6 py-3 text-xs tracking-widest hover:bg-[#5a5959] transition-colors duration-300">CONTACT</a>
+                            </div>
+                            <div className="md:hidden flex items-center">
+                                <button onClick={() => setIsOpen(!isOpen)} className="text-[#706F6F] hover:text-[#D9C7B2] focus:outline-none p-2">
+                                    {isOpen ? <Icons.X size={24} /> : <Icons.Menu size={24} />}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {isOpen && (
+                        <div className="md:hidden absolute top-0 left-0 w-full h-screen bg-[#F9F8F6] z-40 flex flex-col items-center justify-center space-y-8 animate-fade-in-up">
+                            <button onClick={() => setIsOpen(false)} className="absolute top-8 right-6 text-[#706F6F]"><Icons.X size={32} /></button>
+                            {navLinks.map((link) => (
+                                <a key={link.name} href={link.href} className="text-2xl font-serif text-[#706F6F]" onClick={() => setIsOpen(false)}>{link.name}</a>
+                            ))}
+                            <button onClick={() => { setIsOpen(false); onOpenPrivacy(); }} className="text-lg font-serif text-[#706F6F]">Privacy Policy</button>
+                        </div>
+                    )}
+                </nav>
+            );
+        };
+
+        const Hero = () => {
+            return (
+                <div className="relative h-screen min-h-[700px] w-full overflow-hidden bg-[#F9F8F6] flex items-center">
+                    <div className="absolute inset-0 z-0">
+                        <div className="absolute inset-0 bg-[#F9F8F6] opacity-80 z-10"></div>
+                        <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop" className="w-full h-full object-cover grayscale opacity-20" />
+                    </div>
+                    <div className="max-w-7xl mx-auto px-6 lg:px-12 w-full relative z-20">
+                        <div className="max-w-3xl">
+                            <p className="text-[#D9C7B2] text-sm md:text-base tracking-[0.3em] uppercase mb-8 animate-fade-in-up">Next Generation Financial Strategy</p>
+                            <h1 className="text-4xl md:text-6xl lg:text-7xl font-serif text-[#706F6F] leading-tight mb-10 animate-fade-in-up delay-200">
+                                経営者の<br /><span className="text-black">「ビジョン」</span>と<br /><span className="text-black">「リソース」</span>を<br />つなぐ架け橋に。
+                            </h1>
+                            <p className="text-gray-500 text-base md:text-lg leading-relaxed mb-12 max-w-xl animate-fade-in-up delay-400">{siteData.hero.subCopy}</p>
+                            <div className="animate-fade-in-up delay-500">
+                                <Button href="#about">VIEW PHILOSOPHY <span className="ml-2"><Icons.ArrowRight size={16} /></span></Button>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="absolute right-12 top-0 h-full w-[1px] bg-[#D9C7B2] opacity-30 hidden lg:block"></div>
+                    <div className="absolute bottom-12 left-1/2 transform -translate-x-1/2 flex flex-col items-center animate-bounce-slow">
+                        <span className="text-[#706F6F] text-[10px] tracking-widest uppercase mb-2">Scroll</span>
+                        <Icons.ChevronDown className="text-[#D9C7B2]" size={20} />
+                    </div>
+                </div>
+            );
+        };
+
+        const About = () => {
+            return (
+                <section id="about" className="py-24 md:py-32 bg-white relative">
+                    <div className="max-w-7xl mx-auto px-6 lg:px-12">
+                        <div className="grid md:grid-cols-2 gap-16 lg:gap-24 items-center">
+                            <div className="animate-on-scroll opacity-0 translate-y-8 transition-all duration-1000">
+                                <h2 className="text-xs font-bold tracking-[0.2em] text-[#D9C7B2] mb-4 uppercase">{siteData.about.title}</h2>
+                                <h3 className="text-3xl md:text-4xl font-serif text-[#706F6F] mb-8 leading-snug">未来を創る、<br />確かなパートナーシップ。</h3>
+                                <div className="h-[1px] w-20 bg-[#D9C7B2] mb-8"></div>
+                                <div className="text-gray-500 leading-loose text-justify font-light">
+                                    {siteData.about.body.split('\n').map((line, i) => <p key={i} className={`mb-4 ${line === "" ? "h-4" : ""}`}>{line}</p>)}
+                                </div>
+                            </div>
+                            <div className="relative animate-on-scroll opacity-0 translate-y-8 transition-all duration-1000 delay-200">
+                                <div className="aspect-[3/4] bg-[#F9F8F6] relative overflow-hidden">
+                                    <div className="absolute inset-4 border border-[#D9C7B2] opacity-50 z-10"></div>
+                                    <img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800" className="w-full h-full object-cover filter sepia-[0.2] contrast-[0.9]" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Service = () => {
+            return (
+                <section id="service" className="py-24 md:py-32 bg-[#F9F8F6]">
+                    <div className="max-w-7xl mx-auto px-6 lg:px-12">
+                        <SectionTitle enTitle="OUR SERVICES">事業内容</SectionTitle>
+                        <div className="grid md:grid-cols-3 gap-8">
+                            {siteData.services.map((service, index) => (
+                                <div key={index} className="group bg-white p-10 shadow-sm hover:shadow-xl transition-all duration-500 animate-on-scroll opacity-0 translate-y-8 relative overflow-hidden" style={{ transitionDelay: `${index * 150}ms` }}>
+                                    <div className="absolute top-0 left-0 w-full h-1 bg-[#D9C7B2] transform scale-x-0 group-hover:scale-x-100 transition-transform duration-500"></div>
+                                    <div className="mb-8 text-[#706F6F] group-hover:text-[#D9C7B2] transition-colors duration-300">
+                                        <service.icon strokeWidth={1} size={40} />
+                                    </div>
+                                    <h3 className="text-xl font-serif text-[#706F6F] mb-4 min-h-[3.5rem] flex items-center">{service.title}</h3>
+                                    <p className="text-gray-500 text-sm leading-relaxed mb-6 font-light">{service.description}</p>
+                                    {service.link && (
+                                        <a href={service.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-xs tracking-widest text-[#D9C7B2] hover:text-[#706F6F] transition-colors uppercase border-b border-[#D9C7B2] pb-1">
+                                            VIEW MORE <span className="ml-2"><Icons.ExternalLink size={12} /></span>
+                                        </a>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Company = () => {
+            const info = siteData.company;
+            const items = [
+                { label: "会社名", value: info.name },
+                { label: "代表者", value: `${info.role || '代表取締役'} ${info.ceo}` },
+                { label: "設立", value: info.establishment },
+                { label: "資本金", value: info.capital },
+                { label: "所在地", value: info.address },
+                { label: "従業員数", value: info.employees },
+                { label: "事業内容", value: info.business },
+                { label: "法務顧問弁護士", value: info.advisor },
+            ];
+            return (
+                <section id="company" className="py-24 md:py-32 bg-white">
+                    <div className="max-w-4xl mx-auto px-6 lg:px-12">
+                        <SectionTitle enTitle="COMPANY">会社概要</SectionTitle>
+                        <div className="animate-on-scroll opacity-0 translate-y-8 transition-all duration-1000">
+                            <dl className="border-t border-gray-100">
+                                {items.map((item, index) => (
+                                    <div key={index} className="grid grid-cols-1 md:grid-cols-4 py-6 border-b border-gray-100 hover:bg-[#F9F8F6] transition-colors duration-300 px-4">
+                                        <dt className="text-sm font-medium text-[#706F6F] mb-2 md:mb-0 md:col-span-1 flex items-center">{item.label}</dt>
+                                        <dd className="text-sm text-gray-500 md:col-span-3 font-light leading-relaxed">{item.value}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Contact = () => {
+            return (
+                <section id="contact" className="py-24 bg-[#706F6F] text-white relative">
+                    <div className="max-w-7xl mx-auto px-6 lg:px-12 text-center">
+                        <h2 className="text-3xl font-serif mb-8 tracking-widest">CONTACT</h2>
+                        <p className="text-gray-300 mb-12 max-w-2xl mx-auto leading-relaxed font-light">
+                            経営課題のご相談、サービスに関するご質問など、<br />お気軽にお問い合わせください。
+                        </p>
+                        <div className="inline-block relative group">
+                            <a href="https://forms.gle/j2uE1VVTewdRULUw7" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center px-12 py-5 bg-white text-[#706F6F] hover:bg-[#D9C7B2] hover:text-white transition-all duration-500 tracking-widest text-sm">
+                                <span className="mr-3"><Icons.Mail size={16} /></span>お問い合わせはこちら
+                            </a>
+                            <div className="absolute top-2 left-2 w-full h-full border border-white/30 pointer-events-none transition-transform duration-500 group-hover:top-0 group-hover:left-0"></div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Footer = ({ onOpenPrivacy }) => {
+            return (
+                <footer className="bg-[#5a5959] text-gray-400 py-12 border-t border-gray-600">
+                    <div className="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col md:flex-row justify-between items-center">
+                        <div className="mb-6 md:mb-0 text-center md:text-left">
+                            <span className="block font-serif text-white text-lg tracking-widest mb-2">Connect Communication</span>
+                            <p className="text-xs opacity-60">Next Generation Financial Strategy</p>
+                        </div>
+                        <div className="flex gap-8 text-xs tracking-widest mb-6 md:mb-0">
+                            <a href="#about" className="hover:text-[#D9C7B2] transition-colors">PHILOSOPHY</a>
+                            <a href="#service" className="hover:text-[#D9C7B2] transition-colors">SERVICE</a>
+                            <a href="#company" className="hover:text-[#D9C7B2] transition-colors">COMPANY</a>
+                            <button onClick={onOpenPrivacy} className="hover:text-[#D9C7B2] transition-colors uppercase">PRIVACY POLICY</button>
+                        </div>
+                    </div>
+                    <div className="text-center mt-8 pt-8 border-t border-gray-600/50">
+                        <p className="text-[10px] tracking-widest opacity-50">&copy; {new Date().getFullYear()} Connect Communication Inc.</p>
+                    </div>
+                </footer>
+            );
+        };
+
+        const PrivacyPolicyModal = ({ isOpen, onClose }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 md:p-8">
+                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" onClick={onClose}></div>
+                    <div className="relative bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl animate-fade-in-up">
+                        <button onClick={onClose} className="absolute top-4 right-4 md:top-6 md:right-8 text-gray-400 hover:text-gray-800 transition-colors p-2 z-10"><Icons.X size={24} /></button>
+                        <div className="p-8 md:p-16 text-sm md:text-base leading-relaxed text-[#4A4A4A] font-light">
+                            <h2 className="text-2xl md:text-3xl font-serif text-[#706F6F] mb-8 text-center tracking-widest">Privacy Policy</h2>
+                            <div className="space-y-8">
+                                <section>
+                                    <h3 className="font-bold text-[#706F6F] mb-2">プライバシーポリシー</h3>
+                                    <p className="mb-2 text-xs text-gray-500">制定日 2025年12月12日<br/>最終改正日 2025年12月12日</p>
+                                    <p>株式会社コネクトコミュニケーション（以下、「当社」という。）は、当社にとって個人情報及び特定個人情報の保護が重大な責務であると認識しております。そこで、個人情報保護理念と自ら定めた行動規範に基づき、社会的使命を十分に認識し、本人の権利の保護、個人情報に関する法規制等を遵守致します。</p>
+                                    <div className="mt-6 text-right"><p>株式会社コネクトコミュニケーション 代表取締役</p><p className="font-serif text-lg mt-1">桒原 大</p></div>
+                                </section>
+                                <div className="border-t border-gray-100 my-8"></div>
+                                {/* 省略のない完全なポリシー文言を入れる */}
+                                <section><h3 className="font-bold text-[#706F6F] mb-4">個人情報保護方針に関するお問い合わせ先</h3><p>お問い合わせ: {siteData.contact.email}</p></section>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
+            
+            // スクロールアニメーションの監視
+            useEffect(() => {
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.remove('opacity-0', 'translate-y-8');
+                            entry.target.classList.add('opacity-100', 'translate-y-0');
+                        }
+                    });
+                }, { threshold: 0.1 });
+                document.querySelectorAll('.animate-on-scroll').forEach(el => observer.observe(el));
+                return () => observer.disconnect();
+            }, []);
+
+            return (
+                <div className="font-sans antialiased text-[#4A4A4A] bg-white selection:bg-[#D9C7B2] selection:text-white">
+                    <CustomCursor />
+                    <Navbar onOpenPrivacy={() => setIsPrivacyOpen(true)} />
+                    <Hero />
+                    <About />
+                    <Service />
+                    <Company />
+                    <Contact />
+                    <Footer onOpenPrivacy={() => setIsPrivacyOpen(true)} />
+                    <PrivacyPolicyModal isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
